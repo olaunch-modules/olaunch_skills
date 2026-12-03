@@ -43,6 +43,15 @@ The chain: **what the code or handbook shows → one article per task → anchor
 * No two articles cover the same task.
 * If you can, have a fresh agent check the articles against the source from the start. Don't assume the first pass got it right.
 
+## Body: Markdown or HTML
+
+Give the body as `body_md` or as `body_html`, never both in one call.
+
+* `body_md` takes short Markdown: paragraphs, lists, **bold** and links. Use it for most articles.
+* `body_html` takes HTML: headings (`<h2>`, `<h3>`), paragraphs, lists, tables, bold and italics, links and images (`<img data-id="MEDIA_ID" alt="..."/>`). Use it for a table or an image in the body.
+* OLaunch cleans `body_html` the same way the portal's article editor does. Scripts, `on...` event attributes, forms and inputs, `javascript:` links and anything unsafe are removed; the rest is kept. Read the saved article back if you used anything unusual.
+* Leave out inline `style` and classes: the client's Odoo styles the article.
+
 ## Images
 
 Images are optional; the partner can add them in the portal. To add one yourself:

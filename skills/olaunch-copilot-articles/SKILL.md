@@ -11,7 +11,7 @@ The chain: **what the code or handbook shows → one article per task → anchor
 
 ## Workflow
 
-1. **Read the request.** Call `copilot_get_me`, then `copilot_get_request` with the request id. Note the client database, its Odoo version, the kind (`code` or `handbook`), the partner's notes and any articles already on it.
+1. **Read the request.** Call `copilot_get_me`, then `copilot_get_request` with the request id. Asked for articles without a request? Make one with `copilot_create_request`: a `database_id`, or a `client_id` for all of a client's databases, then `code` or `handbook` and the person's notes. Add their handbooks with `copilot_create_upload_link` and `request_id` before you start it. Note the client database (or, for a whole client, its databases), the Odoo version, the kind (`code` or `handbook`), the partner's notes and any articles already on it.
 2. **Start it** with `copilot_start_request`.
 3. **Read the source.**
    * *Code:* work in the partner's checkout of the client's custom modules (the request names the repositories). For each module read the manifest, menus, actions, views, models and fields, wizards, buttons, constraints and onchanges. Where there are tests, they show what the customisation really does: describe what they prove.

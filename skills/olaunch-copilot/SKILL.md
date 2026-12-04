@@ -21,7 +21,7 @@ Articles come in layers:
 ## Tools
 
 * Access and skills: `copilot_get_me`, `copilot_get_skill`.
-* Requests: `copilot_list_requests`, `copilot_get_request`, `copilot_start_request`, `copilot_deliver_request`.
+* Requests: `copilot_list_requests`, `copilot_get_request`, `copilot_create_request`, `copilot_start_request`, `copilot_deliver_request`.
 * Screens and TestFlights: `copilot_list_screens`, `copilot_list_testflights`.
 * Articles: `copilot_list_articles`, `copilot_get_article`, `copilot_create_article`, `copilot_update_article`, `copilot_publish_article`, `copilot_unpublish_article`.
 * Images and videos: `copilot_create_upload_link`, `copilot_complete_upload`.

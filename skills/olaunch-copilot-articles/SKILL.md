@@ -14,14 +14,15 @@ The chain: **what the code or handbook shows → one article per task → anchor
 1. **Read the request.** Call `copilot_get_me`, then `copilot_get_request` with the request id. Asked for articles without a request? Make one with `copilot_create_request`: a `database_id`, or a `client_id` for all of a client's databases, then `code` or `handbook` and the person's notes. Add their handbooks with `copilot_create_upload_link` and `request_id` before you start it. Note the client database (or, for a whole client, its databases), the Odoo version, the kind (`code` or `handbook`), the partner's notes and any articles already on it.
 2. **Start it** with `copilot_start_request`.
 3. **Read the source.**
-   * *Code:* work in the partner's checkout of the client's custom modules (the request names the repositories). For each module read the manifest, menus, actions, views, models and fields, wizards, buttons, constraints and onchanges. Where there are tests, they show what the customisation really does: describe what they prove.
+   * *Code:* work in the partner's checkout of the client's custom modules (the request names the repositories). For each module read the manifest, menus, actions, views, models and fields, wizards, buttons, constraints and onchanges. Then trace each behaviour through every module the database loads and check it is live in its Odoo version (**Tracing the code**, below). Where there are tests, they show what the customisation really does: describe what they prove.
    * *Handbooks:* download them from the request's `download_url`s, or use the files the person gave you. Read each one through. Each procedure is a candidate article; keep the client's own words for their things.
 4. **Plan the articles.** One article per task a user does ("Approve a purchase over the limit"), not per module or per field. List the titles with the screen each belongs on. Check `copilot_list_articles` with `database_id` so you don't repeat an article the partner has. If the person is there, show them the plan before you write.
 5. **Find the screens.** For each article call `copilot_list_screens` with the request's `database_id` and a `search` (a menu name, a model). Anchor with the menu, its window action and the model where you can, and the view types the task happens in. Every anchor must come from the catalogue.
-6. **Write each article** (rules below) and save it with `copilot_create_article` and `request_id`. Its scope and version follow the request's database unless you set them.
+6. **Write each article** (rules below), with its claims list, and save it with `copilot_create_article` and `request_id`. Its scope and version follow the request's database unless you set them.
 7. **Check what you saved.** The answer's anchors carry `missing_in`: databases whose screens don't have that anchor. Fix them with `copilot_update_article`.
 8. **Link TestFlights** where one walks through the same task: `copilot_list_testflights`, then `testflights` on the article.
-9. **Deliver** with `copilot_deliver_request` once every article is saved. Leave the articles as drafts: the partner reviews and publishes them. Publish (`copilot_publish_article`) only when the person asks you to.
+9. **Have every article reviewed** (**Review**, below). Check each fix against the code before you save it.
+10. **Deliver** with `copilot_deliver_request` once every article is saved and reviewed. It takes no notes: give the person your delivery notes (below) in your reply. Leave the articles as drafts: the partner reviews and publishes them. Publish (`copilot_publish_article`) only when the person asks you to.
 
 ## Writing rules
 
@@ -29,19 +30,74 @@ The chain: **what the code or handbook shows → one article per task → anchor
 * **Summary**: one line on what it does or when you need it.
 * **Body**: one to three short paragraphs in plain words: what the task is for and the rule the business follows. Leave field names, model names, xmlids and error classes out; the reader uses Odoo, they don't build it.
 * **Steps**: each does one thing and starts with a verb. Put the real labels in **bold**, as the screen shows them: "Open **Purchase › Orders** and select the order." Take labels from the views and menus, never from memory. Five to ten steps is usual.
-* **Rules and limits** the code enforces (a constraint, a required approval) go in the body, in plain words, with what the user does about them.
+* **Rules and limits** the code enforces (a constraint, a required approval) go in the body, in plain words, exactly as the code checks them, with what the user does about them.
 * **Write it yourself.** Don't copy the Odoo documentation (it is CC BY-SA) or paste code comments. Keep the client's own words for their things.
 * **One version**: an article is for the request database's version unless the screen and labels are the same on others.
-* **Groups**: set `group_xmlids` when only some users can do the task (a manager approval), so others don't see it.
+* **Groups**: set `group_xmlids` when only some users can do the task (a manager approval), so others don't see it. It must match the groups the article's menu needs.
 * **Modules**: set `modules` when the task needs an optional module the database may not have.
 * Australian English.
 
+## Every claim from the source
+
+Most wrong articles describe the code more loosely than it is written.
+
+* **Keep a claims list** for each article in your own notes; it stays out of the article. List every sentence that states a rule, limit, condition, side effect or permission, or says *always*, *never*, *only* or *automatically*. Give each the file and line (or handbook page) you read that backs it. The reviewer gets the list.
+* A claim you can't back with a line you read comes out. Say less; never generalise.
+* Take a condition from the code that checks it (the domain, the `if`, the constraint), never from the error message, a label, a comment or the method's name. Keep its exact shape: *and* or *or*, `<` or `<=`, which states count (partly paid isn't unpaid), the sort order (by name isn't oldest), and every early return and exception.
+
+## Tracing the code
+
+* **Automatic.** Find the trigger: a `create` or `write` override (on which fields), an onchange (the form only, never imports or code), a compute's dependencies, a cron (is it active?), a button, or an action's context (its `default_` values apply only when opened from that action). Note every condition on it and what happens when it doesn't fire. A value copied when a record is created doesn't follow later changes to its source. A stored computed field recomputes only when a dependency changes. Follow the path to the line that does the work: a note is logged only if that branch runs.
+* **Restricted or blocked.** Name the mechanism and say what the user sees:
+  * A button or field hidden in a view (`invisible`, or `attrs` and `states` before 17.0, or `groups` on the element) is hidden on that view only. Check every view and action that reaches the same method (form, list, kanban, the **Action** menu, server actions). Write "only managers see the button", not "only managers can".
+  * `groups` on a field in Python, access rights and record rules apply everywhere.
+  * Blocked means a server check: a constraint, or a `UserError` or `ValidationError` the method raises. A warning or banner doesn't block.
+  * An attribute does something only if that version's core or an installed module reads it.
+* **Menus.** A user sees a menu only if they pass the groups on it and on every parent menu. Set `group_xmlids` to the groups of the menu, or of its nearest parent that has some (an article lets in a user in any one group listed). Say when a step needs developer mode or admin rights.
+* **Every module.** For each model and method an article covers, search every addon path the database loads (all the partner's repositories, third-party modules, Odoo core and Enterprise) for `_inherit` of that model and definitions of that method. Another module's override, `create` check or record rule changes what the user gets. Take the addon paths from the deployment's configuration; assume no layout.
+* **Live in this version.** Migrated code can look right and do nothing:
+  * Every override replaces a method that exists in that version's core or its dependencies. A method renamed or made private between versions leaves the override never called.
+  * Every method, template and xmlid it calls resolves in that version. `env.ref(..., raise_if_not_found=False)` quietly returns nothing.
+  * Every view, button and wizard is reached from a menu, action or button the user can get to. An action or menu `copilot_list_screens` doesn't list isn't in the database.
+* **Labels and placement.** The user sees the final view, after every inheriting view applies; a later one can move, hide or relabel a field. A view's `string` beats the field's. A field with no label or only a placeholder has no label to quote. An `optional="hide"` column is hidden until the user adds it. Search filters belong to the search view of the action the menu opens (its own, else the model's default), not to every list of that model.
+* **The database, where you can.** With a copy of the database, a staging or development environment, or screenshots from the person:
+  * take labels and placement from the views the database renders (the model's `get_views` for the action's views);
+  * check which search view each action uses;
+  * check the feature is switched on in the database's settings, and which groups real users are in.
+
+  Never change production to check. If you couldn't check against a database, say so in your delivery notes.
+
+## Review
+
+Every request's articles are reviewed before delivery. Don't assume the first pass got it right.
+
+* A fresh agent that didn't write them, or a second person, checks every article against the code with its claims list and **Tracing the code**. Give them the articles, the claims lists and the checkout, not your conclusions.
+* Split the review by business flow or model, never by ranges of article ids. One reviewer then sees every article and module that touches the same records (all the purchasing articles, say).
+* The reviewer checks each claim's line says what the article says, then looks for what the claims list missed: other modules, the version, the final views.
+* Check every fix against the code the same way before you save it. A fix from review notes can be wrong too.
+* Where the repositories have tests or docs, cross-check the articles against them. Where they disagree, settle it from the code and put the disagreement in your delivery notes.
+
+## Broken features and code bugs
+
+* A feature that doesn't work as coded in the database's version (dead code, a missing template, an unreachable button) gets no article. If part of it works, write that part and leave the rest out. Never describe broken code as working.
+* The tools can't archive or delete an article. Found the feature broken after saving its article? Start the title with `[Do not publish] ` and replace the body with one line on why. List it in your delivery notes: the partner discards it in the portal.
+
+## Delivery notes
+
+`copilot_deliver_request` takes no notes. Give these in your reply to the person when you deliver:
+
+* every code bug you found: file and line, what happens, and what the code seems meant to do;
+* features left without an article, and articles marked `[Do not publish]`, with why;
+* where the code and the repositories' tests or docs disagree;
+* repositories you couldn't read, and the database checks you couldn't make.
+
 ## Before you deliver
 
-* Every menu, button and field label in the steps exists in the code or the handbook.
+* Every menu, button and field label in the steps is what the screen shows, in the view the article's menu opens.
+* Every claim is on the article's claims list, backed by a line you read.
 * Every anchor came from `copilot_list_screens` and has no `missing_in`.
 * No two articles cover the same task.
-* If you can, have a fresh agent check the articles against the source from the start. Don't assume the first pass got it right.
+* Every article was reviewed, and every fix checked against the code.
 
 ## Body: Markdown or HTML
 

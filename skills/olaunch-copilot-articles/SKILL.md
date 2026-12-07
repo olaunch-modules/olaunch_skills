@@ -12,6 +12,7 @@ The chain: **what the code or handbook shows → one article per task → anchor
 ## Workflow
 
 1. **Read the request.** Call `copilot_get_me`, then `copilot_get_request` with the request id. Asked for articles without a request? Make one with `copilot_create_request`: a `database_id`, or a `client_id` for all of a client's databases, then `code` or `handbook` and the person's notes. Add their handbooks with `copilot_create_upload_link` and `request_id` before you start it. Note the client database (or, for a whole client, its databases), the Odoo version, the kind (`code` or `handbook`), the partner's notes and any articles already on it.
+   A request with `update_of` is an update: it checks earlier articles (its `check_articles`) after a change to the code or handbooks. Work it as **Update requests**, below.
 2. **Start it** with `copilot_start_request`.
 3. **Read the source.**
    * *Code:* work in the partner's checkout of the client's custom modules (the request names the repositories). For each module read the manifest, menus, actions, views, models and fields, wizards, buttons, constraints and onchanges. Then trace each behaviour through every module the database loads and check it is live in its Odoo version (**Tracing the code**, below). Where there are tests, they show what the customisation really does: describe what they prove.
@@ -143,6 +144,17 @@ Every request's articles are reviewed before they are saved. Don't assume the fi
 * The reviewer checks the coverage map, and compares articles that state the same fact: they must agree.
 * Check and test every fix the same way before you save it. A fix from review notes can be wrong too.
 * Where the repositories have tests or docs, cross-check the articles against them. Where they disagree, settle it from the code and put the disagreement in your delivery notes.
+
+## Update requests
+
+An update checks the articles of an earlier request against the code or handbooks as they are now, after a release or a change to a procedure. Its notes say what changed. `copilot_get_request` lists the articles to check in `check_articles`; read each with `copilot_get_article`.
+
+* **Check every article, not only the ones the notes name.** Rebuild its claims list from the source as it is now (**Every claim from the source**, **Tracing the code**): each rule, condition, label, menu path and button, and the groups and anchors (`copilot_list_screens`, `missing_in`).
+* **Still right:** leave it alone. Don't reword an article that is still accurate.
+* **Wrong:** fix only what changed, with `copilot_update_article`, and test, lint and review the fix as you would a new article. A published article keeps the change apart until the partner publishes it again, so they see what you changed.
+* **The feature is gone or broken:** don't rewrite the article to describe it. Say so in your delivery notes; the partner unpublishes or discards it.
+* **New tasks:** a new user-facing feature with no article gets one, saved as a draft on the update request (`request_id`), planned and reviewed as in **Workflow**.
+* Deliver the update as any request. In your delivery notes, list every checked article as unchanged, changed (and what), or gone, then the new articles.
 
 ## Broken features and code bugs
 

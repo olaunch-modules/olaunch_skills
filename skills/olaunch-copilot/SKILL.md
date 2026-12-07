@@ -31,7 +31,7 @@ Key arguments:
 * `copilot_create_article` takes `title`, `summary`, `body_md` (short Markdown) or `body_html`, `steps`, `anchors`, `scope`, `database_ids`, `odoo_versions`, `group_xmlids`, `modules`, `app`, `video_url`, `docs_url`, `testflights` and `request_id`.
 * `copilot_create_request` with `update_of` (a delivered request) makes an update instead: it checks that request's articles (or `article_ids` of them) after a change to the code or handbooks. `copilot_get_request` lists them in `check_articles`.
 * `copilot_update_article` takes `article_id` and only the fields to change. A list you give (steps, anchors, testflights) replaces the old one.
-* `steps` are text, `{text, media}`, or `{"group": "Heading"}` entries that start a group of steps shown as its own checklist: one per way of finishing the task (see olaunch-copilot-articles).
+* `steps` are text, `{text, media}`, or `{"group": "Heading"}` entries that start a group of steps shown as its own checklist: one per way of finishing the task (see olaunch-copilot-articles). A `{"group": null}` entry after the last group starts the closing steps every way ends with.
 * `copilot_list_screens` takes `database_id` (or `odoo_version`), `kind` (`menus`, `actions`, `models`), `search`, `app`, `limit` and `offset`.
 * `copilot_list_articles` filters by `request_id`, `state`, `scope`, `database_id`, `odoo_version` and `search`.
 

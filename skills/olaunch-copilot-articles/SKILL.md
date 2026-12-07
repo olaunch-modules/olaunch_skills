@@ -204,7 +204,8 @@ Images are optional; the partner can add them in the portal. To add one yourself
 
 ## Gotchas
 
-* `copilot_create_article` with `request_id` works only on requests your own AI works on, before they are delivered.
+* `copilot_create_article` with `request_id` works only on requests your own AI works on, delivered ones included (not cancelled).
+* An article you split from another goes on the same request: pass the original's `task_id` as `request_id`. An article already saved on no request is filed with `copilot_update_article` and `request_id`.
 * A changed published article keeps the change until it is published again. Drafts change at once.
 * Publishing refuses an article with lint errors, including errors in its changes kept apart.
 * A request or database outside your connection answers not found: check the team in `copilot_get_me`.

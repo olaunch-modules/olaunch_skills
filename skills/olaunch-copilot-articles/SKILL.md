@@ -19,8 +19,8 @@ The chain: **what the code or handbook shows → one article per task → anchor
 4. **Plan the articles.** For code, first list every user-facing customisation: custom menus, buttons, wizards, server checks, banners and form fields. Map each to an article, or to why it has none (no user task, broken, covered by another article). One article per task a user does ("Approve a purchase over the limit"), not per module or per field. Different tasks that share a screen are separate articles: "Change, pause or cancel a recurring order" is three (change its schedule; pause it for some dates; cancel it), so each title matches what a user searches for. List the titles with the screen each belongs on. Check `copilot_list_articles` with `database_id` so you don't repeat an article the partner has. If the person is there, show them the plan before you write.
 5. **Find the screens.** For each article call `copilot_list_screens` with the request's `database_id` and a `search` (a menu name, a model). Anchor with the menu, its window action and the model where you can, and the view types the task happens in. Every anchor must come from the catalogue.
 6. **Work one business flow at a time** (as split in **Review**). Write each article (rules below), with its claims list, and test its steps (**Test the steps**, below).
-7. **Review, then save.** Have each flow's articles reviewed (**Review**, below), then save them as drafts with `copilot_create_article` and `request_id`: a long run can outlive its MCP sign-in. Their scope and version follow the request's database unless you set them. On a request for a whole client, pass `database_ids` yourself: only the databases on the code's version.
-8. **Check what you saved.** The answer's anchors carry `missing_in`: databases whose screens don't have that anchor. Fix them with `copilot_update_article`.
+7. **Lint, review, then save.** Lint each article with `copilot_lint_article` and the request's `database_id`, and rewrite until it has no errors (**Voice**, below). Have each flow's articles reviewed (**Review**, below), then save them as drafts with `copilot_create_article` and `request_id`: a long run can outlive its MCP sign-in. Their scope and version follow the request's database unless you set them. On a request for a whole client, pass `database_ids` yourself: only the databases on the code's version.
+8. **Check what you saved.** The answer's anchors carry `missing_in`: databases whose screens don't have that anchor. Its `lint` is the article as saved; fix any error. Fix both with `copilot_update_article`.
 9. **Link TestFlights** where one walks through the same task: `copilot_list_testflights`, then `testflights` on the article.
 10. **Deliver** with `copilot_deliver_request` once every article is saved and reviewed. It takes no notes: give the person your delivery notes (below) in your reply. Leave the articles as drafts: the partner reviews and publishes them. Publish (`copilot_publish_article`) only when the person asks you to.
 
@@ -28,7 +28,7 @@ The chain: **what the code or handbook shows → one article per task → anchor
 
 * **Title**: the task, in sentence case, starting with a verb: "Receive a delivery against a purchase order".
 * **Summary**: one line on what it does or when you need it.
-* **Body**: one to three short paragraphs in plain words: what the task is for and the rule the business follows. Leave field names, model names, xmlids and error classes out; the reader uses Odoo, they don't build it.
+* **Body**: one to three short paragraphs in plain words: what the task is for and what would catch the user out (**Voice**, below). Leave field names, model names, xmlids and error classes out; the reader uses Odoo, they don't build it.
 * **Steps**: each does one thing and starts with a verb. Put the real labels in **bold**, as the screen shows them: "Open **Purchase › Orders** and select the order." Take labels from the views and menus, never from memory. Five to ten steps is usual.
 * **One path per checklist.** The user ticks the steps off, so every step in a checklist is one they do. When there are different ways to finish the same task (time it live or log it afterwards, from the form or from the list, by email or by post), put each way in its own step group (not `group_xmlids`): a `{"group": "Log it afterwards"}` entry in `steps` starts one, shown as its own checklist, for the steps after it. Name the way in a short heading ("Time it live"). Steps every way shares come first, before the first step group, with no heading. Never mix ways in one list ("To…", "Or…", "If you…" steps); a task with only one way has no step groups.
 * **Rules and limits** the code enforces (a constraint, a required approval) go in the body, in plain words, exactly as the code checks them, with what the user does about them.
@@ -37,6 +37,58 @@ The chain: **what the code or handbook shows → one article per task → anchor
 * **Groups**: set `group_xmlids` when only some users can do the task (a manager approval), so others don't see it (**Groups**, below).
 * **Modules**: set `modules` when the task needs an optional module the database may not have.
 * Australian English.
+
+## Voice
+
+The user reads the article in a narrow panel beside the screen, in the middle of the task. They read the title, glance at the body and follow the steps. Write for that:
+
+* **The steps carry the task.** The body says what the task is for and the one or two things that would catch the user out: a rule Odoo enforces, something to set up first, a side effect they'd regret. Everything else the code does goes in your delivery notes, not the article.
+* **Talk to the user.** "Lock each statement before you send it", not "Each month's statement is locked before it is sent." Don't narrate what Odoo does by itself ("Odoo emails…", "It also cancels…"); keep it only when it changes what the user does.
+* **Short.** A body of about 80 words or less, sentences of about 20 words, up to three paragraphs; steps of one action each, five to ten in a checklist. Over that, split the article.
+* **One task, one path.** Each extra case (a statement that isn't ready, a cover letter, one sent by hand) is its own article, or its own step group if it is another way to finish the same task.
+* **Plain words.** No filler ("simply", "in order to", "please note"), no AI vocabulary ("seamless", "leverage"), no developer words ("trigger", "the record", "boolean"). Say *always* or *never* only when the code guarantees it.
+
+### Before and after
+
+Before: one article, 251 words of body and seven steps, three of them other tasks.
+
+> **Lock and send monthly Support at Home statements**
+>
+> Each month's statement is locked before it is sent. Locking refreshes the balances, checks for errors and fixes the statement's figures. It also cancels the client's unclaimed services from the previous quarter once Services Australia has closed or written off that quarter's budget or 60 days have passed since it ended; services already billed or with a claim under way are flagged for review instead, and ones created or restored in the last few days are left alone.
+>
+> Sending covers locked statements only. Odoo emails each client set to get statements by email and makes one combined PDF of the postal copies for you to download. … *(and a third paragraph on not-ready statements, cover letters and Mark as Sent)*
+>
+> 1. Open **Services › Support at Home › Statements**. The list opens filtered to **Locked** statements and grouped by date; remove the **Locked** filter to see statements still to lock.
+> 2. …
+> 3. If the figures aren't ready, click **Mark as Not Ready**; click **Mark as Ready** when they are.
+> 4. To add a cover letter, select the statements in the list and click **Action › Generate Cover Letter**, write the letter, click **Preview** and then **Generate**.
+> 5. …
+> 7. If a statement went out some other way, open it, click **Mark as Sent**, …
+
+After: four articles, each a task a user searches for.
+
+> **Lock and send monthly statements**
+> *Lock each client's statement, then send them by email or post.*
+>
+> Lock each statement before you send it. Locking fixes the figures, so check them first. It also cancels last quarter's unclaimed services once that quarter's budget is closed; billed ones are flagged for review.
+>
+> If any client's email or postal details are wrong, nothing is sent. Fix the details Odoo lists and send again.
+>
+> 1. Open **Services › Support at Home › Statements** and remove the **Locked** filter.
+> 2. Open a statement, check the figures and click **Lock Statement**.
+> 3. Fix anything in the red error box and click **Re-Check Errors**.
+> 4. Select the locked statements and click **Action › Send SaH Statement**.
+> 5. Download the combined PDF if one is offered, then print and post it.
+
+The other three: "Send a delayed letter when a statement isn't ready", "Add a cover letter to statements" and "Record a statement sent another way", each a line of body and three steps. The exact cancellation rule (closed, written off or 60 days, the grace for recent services) stays on the claims list and in the delivery notes.
+
+### Lint
+
+`copilot_lint_article` checks the voice. Give it the article's `title`, `summary`, `body_md` or `body_html` and `steps` before you save (or the `article_id` after), with the request's `database_id` so the menu paths in your steps are checked against its screens.
+
+* **Errors** must be fixed: a body over 120 words, a sentence over 30, a checklist that mixes ways of doing the task, filler, AI vocabulary or developer names. `copilot_publish_article` refuses an article that has any.
+* **Warnings** are for you to judge: fix each one, or keep it because the screen or the business says it that way.
+* Don't dodge a rule: split a long body into another article rather than cramming it into fewer, longer sentences.
 
 ## Every claim from the source
 
@@ -117,6 +169,7 @@ Every request's articles are reviewed before they are saved. Don't assume the fi
 * Every anchor came from `copilot_list_screens` and has no `missing_in`.
 * No two articles cover the same task, and no article covers two tasks.
 * No checklist mixes two ways of doing the task: each way is its own step group.
+* Every article lints with no errors, and each warning is fixed or kept for a reason.
 * Every article was reviewed, and every fix checked against the code.
 
 ## Body: Markdown or HTML
@@ -141,4 +194,5 @@ Images are optional; the partner can add them in the portal. To add one yourself
 
 * `copilot_create_article` with `request_id` works only on requests your own AI works on, before they are delivered.
 * A changed published article keeps the change until it is published again. Drafts change at once.
+* Publishing refuses an article with lint errors, including errors in its changes kept apart.
 * A request or database outside your connection answers not found: check the team in `copilot_get_me`.

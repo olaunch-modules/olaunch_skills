@@ -23,7 +23,7 @@ Articles come in layers:
 * Access and skills: `copilot_get_me`, `copilot_get_skill`.
 * Requests: `copilot_list_requests`, `copilot_get_request`, `copilot_create_request`, `copilot_start_request`, `copilot_deliver_request`.
 * Screens and TestFlights: `copilot_list_screens`, `copilot_list_testflights`.
-* Articles: `copilot_list_articles`, `copilot_get_article`, `copilot_create_article`, `copilot_update_article`, `copilot_publish_article`, `copilot_unpublish_article`.
+* Articles: `copilot_list_articles`, `copilot_get_article`, `copilot_create_article`, `copilot_update_article`, `copilot_publish_article`, `copilot_unpublish_article`, `copilot_lint_article`.
 * Images and videos: `copilot_create_upload_link`, `copilot_complete_upload`.
 
 Key arguments:
@@ -46,6 +46,7 @@ Key arguments:
 ## Drafts, publishing and requests
 
 * A new article is a draft. Drafts reach no client until they are published.
+* `copilot_lint_article` checks an article's wording (lengths, filler, developer words, mixed ways of doing the task) by `article_id` or from the fields you'd save, and with `database_id` its menu paths. Saving answers with the same `lint`; `copilot_publish_article` refuses an article with lint errors.
 * Changing a published article keeps the change apart (`pending_values`) until it is published again, as in the portal. `copilot_publish_article` publishes it with the changes; `copilot_unpublish_article` makes it a draft again.
 * Publishing is checked against your connection: the article as it will be must be within the clients your connection reaches. A connection limited to some clients can't write for all clients.
 * **Requests**: a partner asks for articles from a client's code or handbooks, written by OLaunch (`writer: olaunch`, priced) or by their own AI (`writer: own`, free). You work only the `own` ones: start, write drafts on it, deliver. The partner reviews and publishes them.

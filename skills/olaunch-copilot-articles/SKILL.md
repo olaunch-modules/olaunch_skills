@@ -1,6 +1,6 @@
 ---
 name: olaunch-copilot-articles
-description: "Write OLaunch Co-pilot help articles for a client's Odoo from a request. Read the code or handbooks, plan the articles and anchor them to the database's screens. Then write the steps, link TestFlights, save drafts and deliver. Use for a Co-pilot request or any Co-pilot article."
+description: "Write OLaunch Co-pilot help articles for a client's Odoo from a request. Read the code or handbooks, plan the articles and anchor them to the database's screens. Then write and test the steps, have them reviewed, save drafts, link TestFlights and deliver. Use for a Co-pilot request or any Co-pilot article."
 ---
 
 # Writing Co-pilot articles
@@ -18,10 +18,10 @@ The chain: **what the code or handbook shows → one article per task → anchor
    * *Handbooks:* download them from the request's `download_url`s, or use the files the person gave you. Read each one through. Each procedure is a candidate article; keep the client's own words for their things.
 4. **Plan the articles.** For code, first list every user-facing customisation: custom menus, buttons, wizards, server checks, banners and form fields. Map each to an article, or to why it has none (no user task, broken, covered by another article). One article per task a user does ("Approve a purchase over the limit"), not per module or per field. List the titles with the screen each belongs on. Check `copilot_list_articles` with `database_id` so you don't repeat an article the partner has. If the person is there, show them the plan before you write.
 5. **Find the screens.** For each article call `copilot_list_screens` with the request's `database_id` and a `search` (a menu name, a model). Anchor with the menu, its window action and the model where you can, and the view types the task happens in. Every anchor must come from the catalogue.
-6. **Write each article** (rules below), with its claims list, test its steps (**Test the steps**, below) and save it with `copilot_create_article` and `request_id`. Its scope and version follow the request's database unless you set them. On a request for a whole client, pass `database_ids` yourself: only the databases on the code's version.
-7. **Check what you saved.** The answer's anchors carry `missing_in`: databases whose screens don't have that anchor. Fix them with `copilot_update_article`.
-8. **Link TestFlights** where one walks through the same task: `copilot_list_testflights`, then `testflights` on the article.
-9. **Have every article reviewed** (**Review**, below).
+6. **Work one business flow at a time** (as split in **Review**). Write each article (rules below), with its claims list, and test its steps (**Test the steps**, below).
+7. **Review, then save.** Have each flow's articles reviewed (**Review**, below), then save them as drafts with `copilot_create_article` and `request_id`: a long run can outlive its MCP sign-in. Their scope and version follow the request's database unless you set them. On a request for a whole client, pass `database_ids` yourself: only the databases on the code's version.
+8. **Check what you saved.** The answer's anchors carry `missing_in`: databases whose screens don't have that anchor. Fix them with `copilot_update_article`.
+9. **Link TestFlights** where one walks through the same task: `copilot_list_testflights`, then `testflights` on the article.
 10. **Deliver** with `copilot_deliver_request` once every article is saved and reviewed. It takes no notes: give the person your delivery notes (below) in your reply. Leave the articles as drafts: the partner reviews and publishes them. Publish (`copilot_publish_article`) only when the person asks you to.
 
 ## Writing rules
@@ -60,7 +60,7 @@ Most wrong articles describe the code more loosely than it is written.
 * **Each step in its place.** The record a step opens exists at that point in the task, and each button it names shows in that record's state. Troubleshooting steps too.
 * **What the screen shows.** When an article says a screen shows something (a reason, banner, badge, colour or count), find the code that fills it and list the cases it covers.
 * **Records named by xmlid.** Take the record's name from its data file, and from the database where you can (`noupdate` records can be renamed). Never infer it from the xmlid, a subject line or a comment.
-* **Every module.** For each model and method an article covers, search every addon path the database loads (all the partner's repositories, third-party modules, Odoo core and Enterprise) for `_inherit` of that model and definitions of that method. Another module's override, `create` check or record rule changes what the user gets. Take the addon paths from the deployment's configuration; assume no layout.
+* **Every module.** For each model and method an article covers, search every addon path the database loads (all the partner's repositories, third-party modules, Odoo core and Enterprise) for `_inherit` of that model and definitions of that method. Another module's `create` or `write` override, server check or record rule changes what the user gets and what is stored. Take the addon paths from the deployment's configuration; assume no layout.
 * **Live in this version.** Migrated code can look right and do nothing, or crash:
   * Every override replaces a method that exists in that version's core or its dependencies. A method renamed or made private between versions leaves the override never called.
   * Every method, field, template and xmlid the code calls, reads or writes resolves in that version: follow each button's code to the end. `env.ref(..., raise_if_not_found=False)` quietly returns nothing.
@@ -71,18 +71,18 @@ Most wrong articles describe the code more loosely than it is written.
 
 Test every article if you have a browser tool (browser automation or a browser MCP) and a running Odoo with the client's code and a copy of its data. Use a staging or development database, never production, neutralised first (`odoo-bin neutralize`, or outgoing mail and crons off):
 
-* Sign in as the least-privileged user who does the task, never an administrator: the app's user group, plus each of the article's groups in turn, plus any extra right the body names.
+* Sign in as the least-privileged user who does the task, never an administrator: the app's user group plus one of the article's groups at a time, then each of the others, plus any extra right the body names.
 * Follow the steps literally, from the record state each step assumes. Use throwaway records, or discard them afterwards.
 * Confirm the menu path, labels and placement, that each button shows in that state, what the screen shows, any message the article quotes, and the end result.
 * On the same copy, check which search view each action uses, whether the feature is switched on in the settings, and which groups real users are in.
 
-No browser but a shell on such a copy? Take labels from the model's `get_views` for the action's views, and call each button's method as that user in a transaction you roll back. A rollback doesn't undo calls to outside services, so skip methods that make them. Neither? Follow each button's code to the end for every state the article covers.
+No browser but a shell on such a copy? Test as the same users, one at a time. Every menu on a step's path must be in `env['ir.ui.menu'].with_user(user)._visible_menu_ids()` (`debug=True` only for a developer-mode step). Take labels from `get_views` as that user, and evaluate each field's and button's `readonly` and `invisible` against the record: the `modifiers` attribute on 16.0, the expressions from 17.0. Call each button's method as that user in a transaction you roll back. A rollback doesn't undo calls to outside services, so skip methods that make them. Neither? Follow each button's code to the end for every state the article covers.
 
 Note on each claims list how the article was tested.
 
 ## Review
 
-Every request's articles are reviewed before delivery. Don't assume the first pass got it right.
+Every request's articles are reviewed before they are saved. Don't assume the first pass got it right.
 
 * A fresh agent that didn't write them, or a second person, checks every article against the code with its claims list and **Tracing the code**. Give them the articles, the claims lists and the checkout, not your conclusions.
 * Split the review by business flow or model, never by ranges of article ids. One reviewer then sees every article and module that touches the same records (all the purchasing articles, say).
@@ -93,7 +93,7 @@ Every request's articles are reviewed before delivery. Don't assume the first pa
 
 ## Broken features and code bugs
 
-* A feature that doesn't work as coded in the database's version (dead code, a missing template, an unreachable button) gets no article. If part of it works, write that part and leave the rest out. Never describe broken code as working.
+* A feature that doesn't work as coded in the database's version (dead code, a missing template, an unreachable button) gets no article. If part of it works, write that part; a step whose result is wrong (an amount, a record) gets a warning in the body or comes out. Never describe broken code as working.
 * The tools can't archive or delete an article. Found the feature broken after saving its article? Start the title with `[Do not publish] ` and replace the body with one line on why. List it in your delivery notes: the partner discards it in the portal.
 
 ## Delivery notes

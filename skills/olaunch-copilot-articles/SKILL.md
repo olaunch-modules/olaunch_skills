@@ -202,6 +202,13 @@ Images are optional; the partner can add them in the portal. To add one yourself
 3. Call `copilot_complete_upload` for each `file_id`.
 4. Use the `media` id in a step's `media`, or as `<img data-id="MEDIA_ID" alt="..."/>` in `body_html`.
 
+A video goes the same way, in a step's `media`; it plays in the step. Give its `duration` in seconds to `copilot_complete_upload`. Give a long video chapters when its parts matter to different readers. A reader then jumps straight to their part:
+
+* Pass `chapters` to `copilot_complete_upload`, or set them later with `copilot_update_article` and `video_chapters: {"<media id>": [...]}`.
+* Each chapter is `{"start": 0, "name": "Introduction"}`. `start` is in seconds, or `"m:ss"` text, and comes before the video ends. Name each part the way the film's own titles name it.
+* An empty list removes a video's chapters. `copilot_get_article` lists each video's `chapters` under `media`.
+* Chapters belong to the uploaded file. A new upload of the video starts with none, so set them again.
+
 ## Gotchas
 
 * `copilot_create_article` with `request_id` works only on requests your own AI works on, delivered ones included (not cancelled).

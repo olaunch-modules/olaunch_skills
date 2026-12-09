@@ -30,7 +30,8 @@ Key arguments:
 
 * `copilot_create_article` takes `title`, `summary`, `body_md` (short Markdown) or `body_html`, `steps`, `anchors`, `scope`, `database_ids`, `odoo_versions`, `group_xmlids`, `modules`, `app`, `video_url`, `docs_url`, `testflights` and `request_id`.
 * `copilot_create_request` with `update_of` (a delivered request) makes an update instead: it checks that request's articles (or `article_ids` of them) after a change to the code or handbooks. `copilot_get_request` lists them in `check_articles`.
-* `copilot_update_article` takes `article_id` and only the fields to change. A list you give (steps, anchors, testflights) replaces the old one.
+* `copilot_update_article` takes `article_id` and only the fields to change. A list you give (steps, anchors, testflights) replaces the old one. `video_chapters` (`{"<media id>": [{"start", "name"}]}`) changes only the videos it names.
+* `copilot_complete_upload` takes `file_id`, and for a video `duration` and `chapters`: `[{"start": 0, "name": "Introduction"}, {"start": "2:44", "name": "Part 2"}]`.
 * `steps` are text, `{text, media}`, or `{"group": "Heading"}` entries that start a group of steps shown as its own checklist: one per way of finishing the task (see olaunch-copilot-articles). A `{"group": null}` entry after the last group starts the closing steps every way ends with.
 * `copilot_list_screens` takes `database_id` (or `odoo_version`), `kind` (`menus`, `actions`, `models`), `search`, `app`, `limit` and `offset`.
 * `copilot_list_articles` filters by `request_id`, `state`, `scope`, `database_id`, `odoo_version` and `search`.
@@ -68,7 +69,7 @@ Key arguments:
 * A request, article or database outside your connection answers not found.
 * `copilot_start_request` and `copilot_deliver_request` refuse a request OLaunch works on.
 * Handbook download links work for an hour. Fetch the files straight away.
-* Images: `copilot_create_upload_link` gives one upload link per region the article's databases are in. PUT the same bytes to each, call `copilot_complete_upload` for each `file_id`, then use the `media` id in a step's `media` or as `<img data-id="MEDIA_ID" alt="..."/>` in `body_html`.
+* Images: `copilot_create_upload_link` gives one upload link per region the article's databases are in. PUT the same bytes to each, call `copilot_complete_upload` for each `file_id`, then use the `media` id in a step's `media` or as `<img data-id="MEDIA_ID" alt="..."/>` in `body_html`. A video in a step's `media` plays in the step, with its chapters listed under the player.
 * Odoo guides are OLaunch's: you can read published ones but not change them.
 
 ## Portal

@@ -1,6 +1,6 @@
 ---
 name: houston-fix
-description: "Work an assigned OLaunch Triage Fix task (houston_fix) for one Houston ticket. Raise a reviewed MR or PR, or return a private answer to the partner."
+description: "Investigate a Houston ticket for an OLaunch Triage Fix task. Write a fix and raise a reviewed merge or pull request in the client's repository, or answer the partner privately. Use for an assigned houston_fix task."
 ---
 
 # Houston Triage Fix

@@ -76,11 +76,11 @@ Judge by what the user sees. A default or computed field can change a screen. A 
 
 Serve the unchanged worktree. Reproduce the reported action as the affected role on a suitable record. Capture the broken state. In MCP use `devbox_browse` with a `url` path starting at `/` on the worktree server. Supply the affected role's `login` when permissions matter. For interactions such as confirming an order, use a Playwright `script` instead of `url`. Inspect the PNGs. Check console and page errors as well as HTTP failures. Save the steps for comparison.
 
-Before editing, prepare the fix branch as described in step 6. Try the candidate change uncommitted in this fix's own worktree. Reload or upgrade as needed using step 6. Repeat the same action as the same role on the same record. Inspect the result and iterate until the UI is right. Capture the after screenshot and update the proposed diff to match the candidate. Give both 5a and 5b the before and after screenshots with the expected result. If capture fails, follow step 8's recovery instructions.
+Before editing, prepare the fix branch as described in step 6. Try the candidate change uncommitted in this fix's own worktree. Reload or upgrade as needed using step 6. Repeat the same action as the same role on the same record. Inspect the result and refine the candidate between attempts. If the UI still isn't right after three attempts, return `gave_up` with the screenshots and findings. Capture the after screenshot and update the proposed diff to match the candidate. Give both 5a and 5b the before and after screenshots with the expected result. If capture fails, follow step 8's recovery instructions.
 
 ## 5. Review the proposal
 
-Use independent reviewers who did not write the fix. In every mode, prefer a different model or provider from the writer when the task offers one. Otherwise use a fresh sub-agent with no inherited context. Record which reviewer you used for each pass. Lack of an independent reviewer alone is never grounds for `gave_up`. Give each reviewer only the relevant material, with the data fenced. Use a fresh reviewer for each pass and each round. A reviewer may never approve the response to their own findings.
+Use independent reviewers who did not write the fix. In every mode, prefer a different model or provider from the writer when the task offers one. Otherwise use a fresh sub-agent with no inherited context. If you can't start even a fresh sub-agent, return `failed` without pushing. Record which reviewer you used for each pass. Give each reviewer only the relevant material, with the data fenced. Use a fresh reviewer for each pass and each round. A reviewer may never approve the response to their own findings.
 
 **5a. Is the change sound?** Give a code reviewer the ticket summary and root cause. Supply the proposed diff with the guideline sections and evidence. Ask them to check correctness and regressions as well as maintainability and version compatibility. Get a separate security review of the same diff, including access rights and record rules across companies. Have the reviewer trace untrusted input and check elevated privileges for data exposure. Verify findings against the code. Record why you reject any false or out-of-scope finding. Every surviving concern blocks the change.
 
@@ -90,7 +90,7 @@ Allow up to three rounds per gate. Revise a blocked proposal and repeat the fail
 
 ## 6. Apply and test
 
-**Prepare the branch before the first edit**, including a trial in step 4.5. In each affected repository, verify the clean checkout and use the assigned `houston/<ref>-<slug>` branch. Verify an existing fix branch and its ancestry. If you need to create it, use `git switch --no-track -c houston/<ref>-<slug> origin/<linked>` with that repository's linked branch. Do not edit or push the linked branch itself.
+**Prepare the branch before the first edit**, including a trial in step 4.5. In each affected repository, verify the clean checkout and use the assigned `houston/<ref>-<slug>` branch. Verify an existing fix branch and its ancestry. Before creating a fix branch, refresh `origin/<linked>` with `git fetch origin refs/heads/<linked>:refs/remotes/origin/<linked>`. Once the fetch succeeds, run `git switch --no-track -c houston/<ref>-<slug> origin/<linked>`. Do not edit or push the linked branch itself.
 
 After both gates pass, make the worktree match the approved diff exactly, including any edits from step 4.5. Keep it uncommitted through final review.
 
@@ -117,7 +117,7 @@ Correct a wrong target and capture again. If the server points at another databa
 
 Raise one MR or PR per affected linked repository. For each repository follow these steps.
 
-1. Stage only reviewed paths. Compare the complete change to the reviewed diff. Commit on the fix branch. Before every push, verify the destination ref is the assigned fix branch and differs from the linked branch. Push with the explicit refspec `git push origin HEAD:refs/heads/houston/<ref>-<slug>` using the assigned write path. Do not force a push or expose credentials.
+1. Stage only reviewed paths. Compare the complete change to the reviewed diff. Commit on the fix branch. Before every push, verify the destination ref is the assigned fix branch and differs from the linked branch. Use the repository's assigned write path as `<write-remote>`. Push with the explicit refspec `git push <write-remote> HEAD:refs/heads/houston/<ref>-<slug>`. Do not force a push or expose credentials.
 2. Have HQ open a GitLab MR or GitHub PR from that branch to the linked branch. Link the Houston ticket. Explain the cause and change. Record risks and alternatives alongside test and review outcomes. Link private evidence where available and state any gaps. In `runner`, explicitly say Odoo and the module tests did not run. On resuming, look for an existing request for the same repository and branches. Reuse it if the head matches.
 3. For an opened request, verify the URL and number. Check both branches and the head commit. If the branch was pushed but HQ couldn't open the request, keep the branch and report `raised` without retrying. Give the reason in `notes`, including any outstanding GitHub installation approval for `pull_requests: write`.
 
